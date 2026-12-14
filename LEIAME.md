@@ -1,71 +1,44 @@
-# Finanças por Print, versão 1.0.0
+# Finanças por Print, versão 2.0
 
-App web instalável no Android. Você manda o print de um Pix ou comprovante e o app lê o valor, a data, quem recebeu ou pagou e o tipo (entrada, saída ou transferência entre suas contas). Em seguida, ele mostra uma ficha pra você conferir antes de salvar.
+Orçamento do mês no seu celular: salário e outras rendas, contas fixas, contas parceladas e cartões de crédito. O app lê prints de Pix e da fatura do cartão.
 
-- A leitura do print acontece no próprio celular. O leitor de texto (Tesseract) e o idioma português vêm dentro do app.
-- Os dados ficam só no aparelho, guardados no navegador (IndexedDB).
-- A imagem do print não é guardada. O app mostra a imagem na ficha e depois descarta.
-- O app não tem login, assinatura nem conexão com banco. Ele não faz nenhuma chamada a servidores de terceiros.
-- **Atenção:** limpar os dados do app ou do Chrome, ou desinstalar o app, pode apagar o histórico. Use **Ajustes → Fazer backup (JSON)** de vez em quando.
+Tudo fica no aparelho. Não tem login nem assinatura, e nenhum dado vai pra servidor.
 
-## 1. Colocar o app no ar (uma vez só)
+## Como atualizar o app que você já publicou no GitHub
+1. Extraia este zip no PC (botão direito → **Extrair tudo**).
+2. Abra seu repositório **financas** no GitHub e clique em **Add file → Upload files**.
+3. Entre na pasta extraída, aperte **Ctrl+A** e arraste tudo pra página. Os arquivos com o mesmo nome são substituídos.
+4. Clique em **Commit changes** e espere 1 ou 2 minutos.
+5. No celular, abra o app, feche e abra de novo. Na segunda vez ele já abre na versão 2.0. Os lançamentos da versão 1 continuam lá.
 
-Para instalar no Android, o app precisa estar num endereço com https. Os dois caminhos abaixo são gratuitos. Esses serviços só hospedam os arquivos do app. Seus lançamentos continuam no celular.
+## O que tem de novo
+- **Tela de orçamento do mês**:
+  - No topo, três cartões: Entradas previstas, Falta pagar e Sobra prevista.
+  - **Contas a pagar**: cada conta tem um selo com a cor e a sigla da empresa, e o total vem embaixo.
+  - **Entradas do mês**: o salário e as rendas extras. Uma renda pode ficar **em branco** no mês em que não entra nada.
+  - **Resumo do mês**: entradas menos contas, mais quanto já foi pago e quanto falta pagar. No fim, ele diz se vai sobrar ou faltar.
+- **Tipos de conta**:
+  - **Todo mês** (ex.: Vivo, Internet): aparece sozinha nos meses seguintes. Dá pra mudar o valor só de um mês ou de um mês em diante.
+  - **Parcelada** (ex.: Moto 3/5): vai até a última parcela e depois some.
+  - **Cartão de crédito** (ex.: Nubank, Mercado Pago): o valor é a soma das compras da fatura.
+  - **Só neste mês**: aparece num mês só.
+- **Toque numa conta** pra ver os detalhes. No cartão aparece **onde foi o gasto**, separado por subcategoria (Mercado, Alimentação, Compras…). Tocando na subcategoria, aparece o nome de cada lugar (iFood, Supermercado…).
+- **Print da fatura**: escolha o cartão e o mês, depois um ou vários prints da lista de compras. O app separa as compras, sugere a subcategoria e tira as repetidas quando um print pega o mesmo pedaço do anterior. Uma compra parcelada (ex.: **2/10**) já é lançada nos meses seguintes, até a última parcela.
+- **Bolinha ao lado da conta**: toque pra marcar a conta como paga. Também dá pra ligar um Pix a uma conta ("Isso paga a Vivo?"). A conta fica paga e o valor não conta em dobro.
+- **Pix recebido** pode ser ligado a uma renda ("Fulano me deve"). A renda é preenchida sozinha naquele mês.
+- O visual agora é escuro, com borda roxa neon.
 
-### Opção A: GitHub Pages
-1. Crie uma conta grátis em github.com.
-2. Clique em **New repository**, dê um nome (ex.: `financas`) e marque **Public**.
-3. Clique em **uploading an existing file** e arraste **todo o conteúdo** desta pasta: `index.html`, `sw.js`, `manifest.webmanifest` e as pastas `css`, `js`, `vendor` e `icons`. Depois clique em **Commit changes**.
-4. Vá em **Settings → Pages**. Em *Branch*, escolha `main` e a pasta `/ (root)`, depois clique em **Save**.
-5. Depois de 1 a 2 minutos, o app fica em `https://SEU-USUARIO.github.io/financas/`.
+## Sobre os selos das empresas
+Os selos são só a cor e a sigla (NU, MP, ML, VI…), não os logotipos oficiais. Quando o app não reconhece o nome, ele escolhe um ícone pelo nome (moto, internet, empréstimo…). Também dá pra escolher outro ícone em **Escolher outro ícone**.
 
-### Opção B: Netlify Drop
-1. Acesse app.netlify.com/drop e arraste esta pasta inteira.
-2. Crie a conta grátis quando o site pedir, pra o endereço não expirar.
+## Teste rápido com os prints da pasta `exemplos/`
+Os prints são fictícios.
+- `f1_fatura_tela1.png` + `f2_fatura_tela2.png`: uma fatura em dois prints. Na revisão aparecem 7 compras somando R$ 476,35, e o iFood repetido entre os dois prints vem desmarcado. A Magazine Luiza 2/10 aparece também nos meses seguintes.
+- `f3_fatura_escura.png`: fatura em tema escuro, com uma compra "Parcela 3 de 5".
+- Os prints de Pix da versão 1 continuam valendo.
 
-## 2. Instalar no Android
-1. Abra o endereço no **Chrome** do celular.
-2. Toque nos **⋮** e depois em **Instalar app** (ou **Adicionar à tela inicial**).
-3. Abra o app pelo ícone. Vá em **Ajustes** (engrenagem) e preencha:
-   - **Seu nome como aparece no Pix**: é o que permite separar entrada, saída e transferência entre suas contas.
-   - **Suas contas**: por exemplo, Nubank, Inter, Carteira.
-
-Depois de aberto uma vez, o app funciona sem internet.
-
-## 3. Roteiro de teste (pasta `exemplos/`)
-Os prints da pasta `exemplos/` são fictícios e estão em nome de "Bin Souza". Para testar com eles, coloque **Bin Souza** como seu nome em Ajustes. Depois volte para o seu nome de verdade e apague os testes em Ajustes.
-
-| Print | O que deve acontecer |
-|---|---|
-| 1_pix_pago | Saída de R$ 45,90 em 12/12/2026 para Lanchonete Sabor da Vila, sugestão Alimentação |
-| 2_pix_recebido_escuro | Entrada de R$ 150,00 de Maria Oliveira Santos (print em tema escuro) |
-| 3_transferencia_propria | Entre minhas contas, R$ 500,00. Não entra nas entradas nem nas saídas |
-| 4_pix_pago_repetido | Aviso de comprovante repetido, mostrando o lançamento anterior |
-| 5_ilegivel | Todos os campos vazios e marcados **Conferir**. O app não salva sem valor, data e tipo |
-| 6_uber | Saída de R$ 23,40, sugestão Transporte |
-
-Depois, feche o app pelo multitarefa, abra de novo e confira se o histórico continua lá.
-
-Perguntas para testar: "Onde eu mais gastei esse mês?", "Quanto gastei com comida em novembro?", "Quanto paguei pra Lanchonete?", "Quanto recebi da Maria?". As respostas mostram o valor, o período e os lançamentos usados. Sem período na pergunta, a conta usa todo o histórico.
-
-## Como o app decide
-- **Valores** são calculados em centavos (números inteiros) e mostrados no formato R$ 1.234,56.
-- **Tipo**: o app compara os nomes de origem e destino com o seu nome. Se os dois lados são a mesma pessoa, é transferência entre suas contas. Sem nome configurado, ele usa frases como "Pix recebido" ou "Pix enviado". Se não tiver certeza, marca **Conferir**.
-- **Categoria**: primeiro o app repete a categoria que você já usou para a mesma pessoa ou loja. Se não houver, usa palavras-chave no nome (iFood, Uber, posto, farmácia...). Sem pista, deixa em branco com **Conferir**.
-- **Repetido**: o app avisa quando encontra o mesmo arquivo de imagem, o mesmo ID de transação do Pix, ou o mesmo valor, data, tipo e pessoa.
-- **CSV**: separado por `;` e com vírgula decimal, pra abrir direto no Excel ou no Google Planilhas.
-
-## Arquivos
-- `index.html`, `css/app.css`: telas.
-- `js/app.js`: fluxo, ficha, histórico, resumo, CSV e backup.
-- `js/parser.js`: extração dos campos e cálculos em centavos.
-- `js/perguntas.js`: respostas às perguntas.
-- `js/ocr.js`: leitura do print no aparelho.
-- `js/db.js`: armazenamento local.
-- `sw.js`, `manifest.webmanifest`, `icons/`: instalação e uso offline.
-- `vendor/`: Tesseract.js 5.1.1 e o idioma português (licença Apache-2.0).
+## Lembrete
+Limpar os dados do Chrome ou do app, ou desinstalar, pode apagar tudo. Use **Ajustes → Fazer backup** de vez em quando. O backup da versão 2 guarda contas, rendas e lançamentos.
 
 ## Limites desta versão
-- A leitura foi testada com prints fictícios. Layouts de bancos reais variam, então alguns campos podem vir com **Conferir** até a extração ser ajustada para eles.
-- Comprovantes de cartão e boletos são lidos pelo mesmo método, mas não foram testados.
-- A primeira leitura demora um pouco mais, porque o leitor ainda está carregando.
+- Testei a leitura de fatura com prints fictícios. As faturas reais do Nubank e do Mercado Pago podem ter outro layout. Se alguma compra vier errada, dá pra corrigir na revisão antes de salvar. Se você me mandar um print real, com as informações pessoais tapadas, eu ajusto a leitura.

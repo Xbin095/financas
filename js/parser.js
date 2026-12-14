@@ -187,7 +187,7 @@ function extrairTipo(texto, nomes, meuNome) {
 // ---------- categoria ----------
 const REGRAS_CAT = [
   ['Alimentação', /ifood|rappi|restaurante|lanchonete|padaria|pizzaria|pizza|burger|lanche|bar e |bar do|cafe|cafeteria|acai|sorvete|mcdonald|bk |subway|churrasc|esfiha|sushi|pastel/],
-  ['Mercado', /mercado|supermercad|atacad|assai|carrefour|hortifruti|acougue|sacolao|feira|pao de acucar|extra /],
+  ['Mercado', /mercado(?! ?(livre|pago))|supermercad|atacad|assai|carrefour|hortifruti|acougue|sacolao|feira|pao de acucar|extra /],
   ['Transporte', /uber|99 ?(app|pop|tecnologia)|\b99\b|posto|combustiv|gasolina|shell|ipiranga|petrobras|estacionamento|metro|onibus|bilhete unico|sptrans|pedagio|sem parar|veloe|cabify|indrive/],
   ['Contas', /enel|light|cemig|copel|celesc|coelba|sabesp|sanepar|copasa|cedae|agua|energia|luz|gas natural|comgas|vivo|claro|tim |oi |internet|telefone|boleto|fatura|iptu|ipva|darf|condominio/],
   ['Moradia', /aluguel|imobiliaria|quinto andar|quintoandar/],

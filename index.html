@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e3b2e">
-<meta name="description" content="Transforma prints de Pix e comprovantes em lançamentos. Tudo fica no seu aparelho.">
+<meta name="theme-color" content="#0c0711">
+<meta name="description" content="Orçamento do mês, contas, cartões e prints de Pix e de fatura. Tudo fica no seu aparelho.">
 <title>Finanças por Print</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -13,45 +13,66 @@
 </head>
 <body>
 <header class="topo">
-  <h1 id="tituloTela">Início</h1>
+  <div class="marcaApp"><span class="logoApp" aria-hidden="true">R$</span><span id="tituloTela">Orçamento</span></div>
   <button class="icone" id="btnAjustes" aria-label="Ajustes" type="button">
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Zm7.4-2.5.1-1-.1-1 2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.7a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.5 11l-.1 1 .1 1-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5-2.1-1.8Z"/></svg>
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>
   </button>
 </header>
 
 <main>
-  <!-- INÍCIO -->
-  <section id="tela-inicio" class="tela ativa" aria-label="Resumo do mês">
+  <!-- ORÇAMENTO -->
+  <section id="tela-orcamento" class="tela ativa" aria-label="Orçamento do mês">
     <div id="avisos"></div>
     <div class="mesnav">
-      <button class="icone" id="mesAnt" type="button" aria-label="Mês anterior">‹</button>
-      <strong id="mesRotulo"></strong>
-      <button class="icone" id="mesProx" type="button" aria-label="Próximo mês">›</button>
+      <button class="icone seta" id="mesAnt" type="button" aria-label="Mês anterior">‹</button>
+      <h1 id="mesTitulo">Orçamento</h1>
+      <button class="icone seta" id="mesProx" type="button" aria-label="Próximo mês">›</button>
     </div>
-    <div class="cards">
-      <div class="card ent"><span>Entradas</span><b id="totEnt">R$ 0,00</b></div>
-      <div class="card sai"><span>Saídas</span><b id="totSai">R$ 0,00</b></div>
-      <div class="card sal"><span>Saldo do mês</span><b id="totSal">R$ 0,00</b></div>
+    <div class="kpis">
+      <div class="kpi ent"><span class="kico" id="kicoEnt"></span><span class="kl">Entradas previstas</span><b id="kEnt">R$ 0</b></div>
+      <div class="kpi fal"><span class="kico" id="kicoFal"></span><span class="kl">Falta pagar</span><b id="kFal">R$ 0</b></div>
+      <div class="kpi sob"><span class="kico" id="kicoSob"></span><span class="kl" id="kSobRot">Sobra prevista</span><b id="kSob">R$ 0</b></div>
     </div>
-    <p class="mini" id="notaTransf"></p>
-    <h2>Maiores gastos por categoria</h2>
-    <div id="catBarras" class="barras"></div>
-    <h2>Últimos lançamentos</h2>
-    <ul id="ultimos" class="lista"></ul>
+
+    <div class="painel">
+      <div class="phead"><h2>Contas a pagar</h2><button class="mais" type="button" id="btnNovaConta">+ Conta</button></div>
+      <ul class="linhas" id="listaContas"></ul>
+      <div class="ptotal"><span>Total das contas</span><b id="totContas">R$ 0</b></div>
+    </div>
+
+    <div class="painel">
+      <div class="phead"><h2>Entradas do mês</h2><button class="mais" type="button" id="btnNovaRenda">+ Renda</button></div>
+      <ul class="linhas" id="listaRendas"></ul>
+      <div class="ptotal"><span>Total de entradas</span><b id="totRendas">R$ 0</b></div>
+    </div>
+
+    <div class="painel resumo" id="painelResumo">
+      <div class="phead"><h2>Resumo do mês</h2></div>
+      <div class="conta-eq">
+        <div><span>Entradas</span><b class="t-ent" id="rEnt"></b></div>
+        <div class="op">−</div>
+        <div><span>Contas</span><b class="t-fal" id="rCon"></b></div>
+        <div class="op">=</div>
+        <div><span id="rSobRot">Sobra</span><b id="rSob"></b></div>
+      </div>
+      <div class="barraRes" aria-hidden="true"><i id="barPago"></i><i id="barFalta"></i></div>
+      <p class="legenda"><span class="dot pago"></span>Pago <b id="rPago"></b> <span class="dot falta"></span>Falta pagar <b id="rFalta"></b></p>
+      <p class="veredito" id="veredito"></p>
+    </div>
   </section>
 
-  <!-- HISTÓRICO -->
-  <section id="tela-historico" class="tela" aria-label="Histórico">
+  <!-- GASTOS -->
+  <section id="tela-gastos" class="tela" aria-label="Gastos e lançamentos">
     <div class="filtros">
       <label>Mês<select id="fMes"></select></label>
+      <label>Conta ou cartão<select id="fConta"></select></label>
+      <label>Categoria<select id="fCat"></select></label>
       <label>Tipo<select id="fTipo">
         <option value="">Todos</option><option value="saida">Saída</option><option value="entrada">Entrada</option><option value="transferencia">Transferência</option>
       </select></label>
-      <label>Categoria<select id="fCat"></select></label>
-      <label>Conta<select id="fConta"></select></label>
     </div>
     <p class="mini" id="histResumo"></p>
-    <ul id="histLista" class="lista"></ul>
+    <div id="histLista"></div>
   </section>
 
   <!-- PERGUNTAR -->
@@ -62,67 +83,73 @@
     </form>
     <div class="chips" id="chips"></div>
     <div id="resposta"></div>
-    <p class="mini">As respostas são calculadas só com os lançamentos salvos neste aparelho. Nada é enviado pra lugar nenhum.</p>
+    <p class="mini">As respostas são calculadas só com os lançamentos salvos neste aparelho.</p>
   </section>
 
   <!-- AJUSTES -->
   <section id="tela-ajustes" class="tela" aria-label="Ajustes">
-    <div class="bloco">
-      <h2>Seu nome nos comprovantes</h2>
-      <p class="mini">Serve pra saber se o dinheiro entrou, saiu ou só mudou de conta. Escreva como aparece no Pix.</p>
-      <input id="cfgNome" type="text" placeholder="Ex.: Bin Souza" autocomplete="name">
-      <h2>Suas contas</h2>
-      <p class="mini">Uma por linha (ex.: Nubank, Inter, Carteira). Aparecem como opção na ficha.</p>
-      <textarea id="cfgContas" rows="3"></textarea>
-      <button class="btn prim" id="btnSalvarCfg" type="button">Salvar ajustes</button>
-    </div>
-    <div class="bloco">
-      <h2>Seus dados</h2>
-      <p class="aviso">Tudo fica guardado só neste aparelho, dentro do navegador. <b>Limpar os dados do navegador ou do app, ou desinstalar, pode apagar o histórico.</b> Faça backup de vez em quando.</p>
-      <p class="mini" id="statusPersist"></p>
-      <div class="botoes">
-        <button class="btn" id="btnCsv" type="button">Exportar CSV</button>
-        <button class="btn" id="btnBackup" type="button">Fazer backup (JSON)</button>
-        <label class="btn" for="inRestaurar">Restaurar backup</label>
-        <input id="inRestaurar" type="file" accept="application/json,.json" hidden>
+    <div class="painel">
+      <div class="phead"><h2>Seu nome nos comprovantes</h2></div>
+      <div class="pcorpo">
+        <p class="mini">Serve pra saber se o Pix entrou, saiu ou só mudou de conta. Escreva como aparece no comprovante.</p>
+        <input id="cfgNome" type="text" placeholder="Ex.: Bin Souza" autocomplete="name">
+        <button class="btn prim" id="btnSalvarCfg" type="button">Salvar</button>
       </div>
-      <button class="btn perigo" id="btnApagarTudo" type="button">Apagar todos os lançamentos</button>
     </div>
-    <div class="bloco">
-      <h2>Privacidade</h2>
-      <p class="mini">A leitura dos prints acontece no próprio celular. As imagens não são guardadas: o app fica só com os dados da ficha que você confirmar. Nenhum comprovante, imagem ou valor é enviado para servidores.</p>
-      <p class="mini">Versão <span id="versao"></span></p>
+    <div class="painel">
+      <div class="phead"><h2>Seus dados</h2></div>
+      <div class="pcorpo">
+        <p class="aviso">Tudo fica guardado só neste aparelho. <b>Limpar os dados do Chrome ou do app, ou desinstalar, pode apagar o histórico.</b> Faça backup de vez em quando.</p>
+        <p class="mini" id="statusPersist"></p>
+        <div class="botoes">
+          <button class="btn" id="btnCsv" type="button">Exportar CSV</button>
+          <button class="btn" id="btnBackup" type="button">Fazer backup</button>
+          <label class="btn" for="inRestaurar">Restaurar backup</label>
+          <input id="inRestaurar" type="file" accept="application/json,.json" hidden>
+        </div>
+        <button class="btn perigo" id="btnApagarTudo" type="button">Apagar tudo deste aparelho</button>
+      </div>
+    </div>
+    <div class="painel">
+      <div class="phead"><h2>Privacidade</h2></div>
+      <div class="pcorpo"><p class="mini">A leitura dos prints acontece no próprio celular. As imagens não são guardadas. Nenhum comprovante, imagem ou valor é enviado pra servidores. Os selos das empresas são só cores e siglas, não os logotipos oficiais.</p>
+      <p class="mini">Versão <span id="versao"></span></p></div>
     </div>
   </section>
 </main>
 
-<button id="fab" class="fab" type="button">+ Adicionar print</button>
+<button id="fab" class="fab" type="button">+ Adicionar</button>
 
 <nav class="abas" aria-label="Navegação">
-  <button data-tela="inicio" class="ativa" type="button"><span>⌂</span>Início</button>
-  <button data-tela="historico" type="button"><span>☰</span>Histórico</button>
-  <button data-tela="perguntar" type="button"><span>?</span>Perguntar</button>
+  <button data-tela="orcamento" class="ativa" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Orçamento</button>
+  <button data-tela="gastos" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Gastos</button>
+  <button data-tela="perguntar" type="button"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 2.5 1.9c-.4.2-.5.5-.5 1.1M12 14h.01"/></svg>Perguntar</button>
 </nav>
 
-<!-- escolher origem -->
+<!-- menu adicionar -->
 <dialog id="dlgAdd" class="folha">
-  <h2>Adicionar lançamento</h2>
-  <label class="btn prim grande" for="inGaleria">Escolher print da galeria</label>
-  <input id="inGaleria" type="file" accept="image/*" hidden>
-  <label class="btn grande" for="inCamera">Fotografar comprovante</label>
-  <input id="inCamera" type="file" accept="image/*" capture="environment" hidden>
-  <button class="btn grande" id="btnManual" type="button">Lançar manualmente</button>
+  <h2>Adicionar</h2>
+  <div class="grade-add">
+    <label class="opc" for="inGaleria"><b>Print de Pix</b><small>ou comprovante, da galeria</small></label>
+    <input id="inGaleria" type="file" accept="image/*" hidden>
+    <label class="opc" for="inCamera"><b>Fotografar</b><small>comprovante</small></label>
+    <input id="inCamera" type="file" accept="image/*" capture="environment" hidden>
+    <button class="opc" id="btnFatura" type="button"><b>Print da fatura</b><small>do cartão, um ou vários</small></button>
+    <button class="opc" id="btnManual" type="button"><b>Gasto ou entrada</b><small>lançar na mão</small></button>
+    <button class="opc" id="btnAddConta" type="button"><b>Conta a pagar</b><small>fixa, parcelada ou cartão</small></button>
+    <button class="opc" id="btnAddRenda" type="button"><b>Renda</b><small>salário ou extra</small></button>
+  </div>
   <button class="btn txt" type="button" data-fechar>Cancelar</button>
 </dialog>
 
 <!-- lendo -->
 <dialog id="dlgLendo" class="centro">
-  <p><b>Lendo o comprovante…</b></p>
+  <p><b id="ocrTitulo">Lendo o print…</b></p>
   <div class="progresso"><i id="ocrBarra"></i></div>
   <p class="mini" id="ocrStatus">Preparando a leitura no aparelho</p>
 </dialog>
 
-<!-- ficha -->
+<!-- ficha de lançamento (Pix / manual) -->
 <dialog id="dlgFicha" class="folha alta">
   <form id="formFicha" novalidate>
     <h2 id="fichaTitulo">Conferir lançamento</h2>
@@ -145,8 +172,16 @@
       <input name="pessoa" autocomplete="off" list="dlPessoas"></label>
     <label class="campo" data-c="categoria"><span class="rot">Categoria <em class="conf">Conferir</em> <small id="catFonte"></small></span>
       <select name="categoria"></select></label>
-    <label class="campo" data-c="conta"><span class="rot">Conta</span>
+    <label class="campo" data-c="conta"><span class="rot">Saiu de qual conta ou cartão</span>
       <input name="conta" autocomplete="off" list="dlContas" placeholder="Ex.: Nubank"></label>
+    <label class="campo" id="campoMesFatura" hidden><span class="rot">Mês da fatura</span>
+      <input name="mesFatura" type="month"></label>
+    <div class="campo" id="campoParcelas" hidden><span class="rot">Parcelado? (deixe em branco se foi à vista)</span>
+      <div class="duas"><input name="parN" inputmode="numeric" placeholder="Parcela atual (ex.: 1)" autocomplete="off"><input name="parT" inputmode="numeric" placeholder="De quantas (ex.: 10)" autocomplete="off"></div></div>
+    <label class="campo" id="campoPagaConta" hidden><span class="rot">Isso paga uma conta do orçamento?</span>
+      <select name="pagamentoDe"></select></label>
+    <label class="campo" id="campoRenda" hidden><span class="rot">É de qual renda?</span>
+      <select name="rendaId"></select></label>
     <label class="campo"><span class="rot">Observação</span>
       <input name="descricao" autocomplete="off"></label>
     <p class="erro" id="fichaErro" role="alert"></p>
@@ -158,7 +193,10 @@
   </form>
 </dialog>
 
-<!-- confirmação genérica -->
+<!-- telas geradas: detalhe da conta e formulários -->
+<dialog id="dlgA" class="folha alta"></dialog>
+<dialog id="dlgB" class="folha alta"></dialog>
+
 <dialog id="dlgConfirma" class="centro">
   <p id="confTexto"></p>
   <div class="acoes" id="confBotoes"></div>

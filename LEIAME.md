@@ -1,4 +1,22 @@
-# Finanças por Print, versão 3.1
+# Finanças por Print, versão 3.3
+
+## Fechamento do mês — versão 3.3
+- Meses anteriores abrem em modo de consulta. As contas aparecem como pagas, parciais ou pendentes conforme o que foi registrado. Nada é marcado como pago só porque o mês acabou.
+- O resumo soma as compras detalhadas dos cartões por loja e por categoria. Toque em uma linha para ver o valor por cartão. O pagamento da fatura não entra no ranking.
+- O botão **Salvar imagem** gera um PNG local do fechamento com as principais lojas. O app não apaga nem move lançamentos.
+
+## Novidades da versão 3.2
+- Entradas do mês antes das contas a pagar; ícones de recebimentos com destaque.
+- Nubank, Santander, Mercado Pago e iFood têm símbolos locais. As marcas servem somente para identificar contas e compras. O app não é afiliado às empresas.
+- Para detalhar uma fatura, crie uma conta do tipo **Cartão de crédito**, abra-a e use **Ler print da fatura** ou **+ Compra manual**. Digite uma categoria nova ou use uma sugerida. Toque no grupo e depois na loja para conferir cada compra.
+- **Informar total da fatura** permite registrar o valor do cartão antes de lançar todos os itens. As compras explicam o total e não são somadas de novo. A tela mostra quanto ainda falta detalhar.
+- Fontes dos símbolos: nubank.com.br (ícone do site), santander.com.br (ícone do site), mercadopago.com/developers/pt (símbolo oficial) e institucional.ifood.com.br (ícone do site).
+- Faça backup antes de atualizar. Use os arquivos do ZIP no mesmo repositório e mantenha o endereço do app.
+
+## Correção da versão 3.1.1
+- Prints de orçamento: a leitura procura a coluna de contas separada de entradas. Quando não consegue separar, as linhas vêm desmarcadas. Recorte só as contas ou selecione as linhas certas na revisão.
+- A leitura não corta valores com milhares/centavos. Valores ambíguos não são adicionados.
+- A atualização não corrige lotes antigos já gravados. Faça backup antes de revisar esses lançamentos.
 
 ## Novidade da versão 3.1
 - Em **+ Adicionar → Importar contas do mês**, escolha um print ou cole sua lista. Confira o mês, os nomes, os valores e as parcelas antes de salvar.

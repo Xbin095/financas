@@ -36,10 +36,18 @@
       <h1 id="mesTitulo">Orçamento</h1>
       <button class="icone seta" id="mesProx" type="button" aria-label="Próximo mês">›</button>
     </div>
+    <section id="fechamentoMes" aria-label="Fechamento do mês" hidden></section>
+    <div id="orcamentoEditavel">
     <div class="kpis">
       <div class="kpi ent"><span class="kico" id="kicoEnt"></span><span class="kl" id="kEntRot">Entradas previstas</span><b id="kEnt">R$ 0</b></div>
       <div class="kpi fal"><span class="kico" id="kicoFal"></span><span class="kl" id="kFalRot">Falta pagar</span><b id="kFal">R$ 0</b></div>
       <div class="kpi sob"><span class="kico" id="kicoSob"></span><span class="kl" id="kSobRot">Sobra prevista</span><b id="kSob">R$ 0</b></div>
+    </div>
+
+    <div class="painel">
+      <div class="phead"><h2>Entradas do mês</h2><button class="mais" type="button" id="btnNovaRenda">+ Renda</button></div>
+      <ul class="linhas" id="listaRendas"></ul>
+      <div class="ptotal"><span>Total de entradas</span><b id="totRendas">R$ 0</b></div>
     </div>
 
     <div class="painel">
@@ -49,16 +57,11 @@
     </div>
     <div class="faixa" id="faixaFalta"></div>
 
-    <div class="painel">
-      <div class="phead"><h2>Entradas do mês</h2><button class="mais" type="button" id="btnNovaRenda">+ Renda</button></div>
-      <ul class="linhas" id="listaRendas"></ul>
-      <div class="ptotal"><span>Total de entradas</span><b id="totRendas">R$ 0</b></div>
-    </div>
-
     <div class="painel apos" id="painelApos">
       <div class="phead"><h2><span class="raio" aria-hidden="true">⚡</span> Após pagar o restante</h2></div>
       <ul class="linhas" id="listaApos"></ul>
       <p class="veredito" id="veredito"></p>
+    </div>
     </div>
   </section>
 
@@ -113,7 +116,7 @@
     </div>
     <div class="painel">
       <div class="phead"><h2>Privacidade</h2></div>
-      <div class="pcorpo"><p class="mini">A leitura dos prints acontece no próprio celular. As imagens não são guardadas. Nenhum comprovante, imagem ou valor é enviado pra servidores. Os selos das empresas são só cores e siglas, não os logotipos oficiais.</p>
+      <div class="pcorpo"><p class="mini">A leitura dos prints acontece no próprio celular. As imagens não são guardadas. Nenhum comprovante, imagem ou valor é enviado pra servidores. Ícones de algumas marcas são salvos no próprio app para identificação. O app não é afiliado a elas.</p>
       <p class="mini">Versão <span id="versao"></span></p></div>
     </div>
   </section>
@@ -173,7 +176,7 @@
     <label class="campo" data-c="pessoa"><span class="rot" id="rotPessoa">Pessoa ou loja <em class="conf">Conferir</em></span>
       <input name="pessoa" autocomplete="off" list="dlPessoas"></label>
     <label class="campo" data-c="categoria"><span class="rot">Categoria <em class="conf">Conferir</em> <small id="catFonte"></small></span>
-      <select name="categoria"></select></label>
+      <input name="categoria" list="dlCategorias" maxlength="50" autocomplete="off" placeholder="Escolha ou escreva uma categoria"></label>
     <label class="campo" data-c="conta"><span class="rot">Saiu de qual conta ou cartão</span>
       <input name="conta" autocomplete="off" list="dlContas" placeholder="Ex.: Nubank"></label>
     <label class="campo" id="campoMesFatura" hidden><span class="rot">Mês da fatura</span>
@@ -206,6 +209,7 @@
 
 <datalist id="dlContas"></datalist>
 <datalist id="dlPessoas"></datalist>
+<datalist id="dlCategorias"></datalist>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/tesseract.min.js" defer></script>

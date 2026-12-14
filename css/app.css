@@ -256,3 +256,40 @@ dialog h2{margin:0 0 12px;font-size:24px}
 .imp-item .nota{grid-column:2;font-size:13.5px;color:var(--amar)}
 #imgPrevia{display:block;width:100%;border-radius:12px;border:1px solid var(--linha);margin-bottom:12px}
 textarea.lista{min-height:190px;font-size:16px;font-weight:500;line-height:1.5}
+
+/* Marcas e entradas */
+.selo-logo{overflow:hidden}
+.selo-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.selo-logo img[src$=".svg"]{padding:14%;box-sizing:border-box}
+.ico.ico-renda,.ico.verde{color:#4ce9a7;background:linear-gradient(145deg,rgba(33,206,137,.25),rgba(5,85,75,.1));border:1px solid rgba(76,233,167,.48);box-shadow:inset 0 0 7px rgba(76,233,167,.12)}
+.fat-resumo{display:grid;gap:.4rem;padding:.85rem;margin:.6rem 0;border-radius:.8rem;border:1px solid var(--linha);background:var(--painel)}
+.fat-resumo>div,.fat-loja>summary{display:flex;justify-content:space-between;gap:.6rem;align-items:center}
+.fat-resumo>div span,.fat-loja>summary small{color:var(--mute)}
+.fat-dif b{color:var(--amar)}
+.fat-loja>summary{cursor:pointer;padding:.65rem .3rem}
+.fat-loja>summary>span{display:flex;gap:.5rem;align-items:center}
+.fat-loja>summary::-webkit-details-marker{display:none}
+.fat-loja>summary>span::before{content:"› ";color:var(--neon2)}
+.fat-loja[open]>summary>span::before{content:"⌄ "}
+.fat-loja .lista{padding:.1rem 0 .3rem .5rem}
+
+/* Fechamento: consulta sem controles de edição */
+.fechamento-cab{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.6rem 0}
+.fechamento-cab .tag{margin:0}
+.fechamento-numeros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-bottom:.9rem}
+.fechamento-numeros>div{background:var(--painel);border:1px solid var(--linha);border-radius:.75rem;padding:.7rem .45rem;text-align:center}
+.fechamento-numeros span,.fechamento-grupo small{display:block;color:var(--mute)}
+.fechamento-numeros b{display:block;font-size:1.25rem}
+.fechamento-numeros>div:first-child b{color:var(--ent)}
+.fechamento-numeros>div:last-child b{color:var(--fal)}
+.fechamento-lista{list-style:none;margin:0;padding:0 .55rem}
+.fechamento-lista>li{border-bottom:1px solid var(--linha);padding:.32rem 0}
+.fechamento-lista>li:has(.fechamento-linha){display:flex;align-items:center;gap:.25rem}
+.fechamento-lista .fechamento-linha{padding:.35rem .1rem;flex:1;min-width:0;cursor:default}
+.fechamento-lista .fechamento-linha .nm{min-width:0;overflow-wrap:anywhere}
+.fechamento-lista .pill{min-width:0;white-space:nowrap;padding:.24rem .4rem;box-shadow:none;pointer-events:none}
+.fechamento-grupo summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:.6rem;padding:.38rem .3rem;cursor:pointer}
+.fechamento-grupo summary::-webkit-details-marker{display:none}
+.fechamento-grupo ul{list-style:none;padding:.2rem .4rem .45rem 2.85rem;margin:0}
+.fechamento-grupo li{display:flex;justify-content:space-between;gap:.6rem;color:var(--mute);padding:.25rem 0}
+.mesnav h1{min-width:0;white-space:normal;line-height:1.1}

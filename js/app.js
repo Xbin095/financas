@@ -8,8 +8,9 @@ import { lerFatura, juntarPrints } from './fatura.js';
 import { lerLista } from './importar.js';
 import { gerarImagemMes } from './imagem.js';
 
-import { extrairContas, temPainelDeContas, textoContasDaImagem } from './importar-contas.js';
-const VERSAO = '3.1.0';
+import { extrairContas, temPainelDeContas, analisarImagemContas } from './importar-contas.js';
+import { consolidarCartoes } from './fechamento.js';
+const VERSAO = '3.3.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TIPOS = { saida: 'Saída', entrada: 'Entrada', transferencia: 'Entre minhas contas' };
@@ -59,7 +60,8 @@ function irPara(tela) {
   document.querySelectorAll('.tela').forEach(s => s.classList.toggle('ativa', s.id === 'tela-' + tela));
   document.querySelectorAll('.abas button').forEach(b => b.classList.toggle('ativa', b.dataset.tela === tela));
   $('#tituloTela').textContent = TITULOS[tela];
-  $('#fab').hidden = tela === 'ajustes';
+  $('#fab').hidden = tela === 'ajustes' || (tela === 'orcamento' && mesEncerrado(mesAtual));
+  if (tela === 'orcamento') renderOrcamento();
   if (tela === 'gastos') renderGastos();
   if (tela === 'ajustes') renderAjustes();
   window.scrollTo(0, 0);
@@ -73,9 +75,10 @@ function itemHTML(l) {
   const sinal = l.tipo === 'saida' ? '-' : l.tipo === 'entrada' ? '+' : '';
   const letra = l.tipo === 'transferencia' ? '⇄' : (l.pessoa || l.categoria || '?').trim().charAt(0).toUpperCase();
   const conta = l.contaId ? (contas.find(c => c.id === l.contaId) || {}).nome : l.conta;
+  const marca = l.tipo !== 'transferencia' && [l.pessoa, l.categoria, conta].find(nome => acharSelo(nome)?.logo);
   const sub = [dataBR(l.data), l.categoria, conta, l.parcela ? `parcela ${l.parcela.n}/${l.parcela.total}` : '', l.mesFatura && l.mesFatura !== mesDaData(l.data) ? 'fatura ' + mesCurto(l.mesFatura) : ''].filter(Boolean).join(' · ');
   return `<li><button class="item ${esc(l.tipo)}" type="button" data-id="${esc(l.id)}">
-    <span class="bolinha" aria-hidden="true">${esc(letra)}</span>
+    ${marca ? marcaHTML({nome:marca},32) : `<span class="bolinha" aria-hidden="true">${esc(letra)}</span>`}
     <span class="meio"><b>${esc(l.pessoa || TIPOS[l.tipo] || 'Lançamento')}</b><small>${esc(sub)}</small></span>
     <span class="v">${sinal}${esc(fmtBRL(l.valor))}</span></button></li>`;
 }
@@ -88,11 +91,53 @@ $('#kicoSob').innerHTML = svgIcone('grafico', 'currentColor', 22);
 
 function modoReal(m) { return m <= mesDe(new Date()); }
 
+const mesEncerrado = mes => mes < mesDe(new Date());
+function renderFechamento(r) {
+  const box = $('#fechamentoMes');
+  const compras = consolidarCartoes(r.contas);
+  const status = (texto, ok) => `<span class="pill ${ok ? 'pago' : 'pend'}">${esc(texto)}</span>`;
+  const linha = (marca, nome, valor, estado, info='') => `<li><div class="lin fechamento-linha">${marca}<span class="nm">${esc(nome)}${info ? `<small>${esc(info)}</small>` : ''}</span><b class="vl">${valor == null ? '—' : esc(fmtCurto(valor))}</b></div>${estado}</li>`;
+  const contas = r.contas.map(c=>linha(c.virtual ? marcaHTML({nome:'Pix',icone:'pix'},34) : marcaHTML(c.def,34),
+    c.nome+(c.parcela ? ` (${c.parcela.n}/${c.parcela.total})` : ''),c.valor,
+    status(c.pago ? 'Pago' : c.valorPagoParcial ? 'Parcial' : 'Pendente', c.pago),
+    !c.pago && c.valorPagoParcial ? fmtBRL(c.valor-c.valorPagoParcial)+' em aberto' : '')).join('');
+  const entradas = r.rendas.map(e=>linha(marcaHTML({...e.def,nome:e.nome,iconePadrao:'alvo'},34),e.nome,e.valor,
+    status(e.recebido ? 'Recebido' : e.valor == null ? 'Sem valor' : 'A receber',e.recebido))).join('');
+  const painel = (rot, itens, vazio) => `<div class="painel"><div class="phead"><h2>${esc(rot)}</h2></div><ul class="fechamento-lista">${itens || `<li class="vazio">${esc(vazio)}</li>`}</ul></div>`;
+  const rank = (a,tipo) => a.map(g=>`<li><details class="fechamento-grupo"><summary>${marcaHTML({nome:g.nome,iconePadrao:tipo==='loja'?'sacola':ICONE_CATEGORIA[g.nome] || 'outros'},34)}<span>${esc(g.nome)}<small>${g.compras} compra${g.compras===1?'':'s'}</small></span><b>${esc(fmtBRL(g.total))}</b></summary><ul>${g.cartoes.map(([cartao,valor])=>`<li><span>${esc(cartao)}</span><b>${esc(fmtBRL(valor))}</b></li>`).join('')}</ul></details></li>`).join('');
+  box.innerHTML = `
+    <div class="fechamento-cab"><span class="tag">Mês encerrado · consulta</span><button type="button" class="btn" id="btnImagemFechamento">Salvar imagem</button></div>
+    <div class="fechamento-numeros">
+      <div><span>Recebido</span><b>${esc(fmtCurto(r.recebido))}</b></div>
+      <div><span>Pago</span><b>${esc(fmtCurto(r.pago))}</b></div>
+      <div><span>Pendente</span><b>${esc(fmtCurto(r.faltaPagar))}</b></div>
+    </div>
+    ${painel('Entradas do mês',entradas,'Nenhuma entrada registrada.')}
+    ${painel('Contas do mês',contas,'Nenhuma conta registrada.')}
+    <div class="painel"><div class="phead"><h2>Gastos nos cartões</h2></div><div class="pcorpo">
+      <p class="mini">Total das faturas: <b>${esc(fmtBRL(compras.faturado))}</b> · Compras detalhadas: <b>${esc(fmtBRL(compras.detalhado))}</b>.</p>
+      ${compras.pendenteDetalhar ? `<p class="mini">Ainda sem detalhar: ${esc(fmtBRL(compras.pendenteDetalhar))}.</p>` : ''}
+      ${compras.excedenteDetalhado ? `<p class="mini">Compras acima do total informado em alguns cartões: ${esc(fmtBRL(compras.excedenteDetalhado))}.</p>` : ''}
+      <p class="mini">O ranking junta compras registradas nas faturas, sem contar pagamento de fatura de novo. Toque numa linha para ver os cartões.</p>
+    </div></div>
+    ${painel('Por loja',rank(compras.lojas,'loja'),'Nenhuma compra detalhada nos cartões.')}
+    ${painel('Por categoria',rank(compras.categorias,'categoria'),'Nenhuma categoria registrada nas faturas.')}`;
+  $('#btnImagemFechamento').onclick = () => $('#btnImagem').click();
+}
+
 function renderOrcamento() {
   const [a, m] = mesAtual.split('-').map(Number);
   $('#mesTitulo').innerHTML = `Orçamento de <em>${esc(maiuscula(MESES_NOME[m - 1]))}</em> de ${a}`;
   const r = resumoMes(mesAtual, estado());
-  const real = modoReal(mesAtual);
+  const real = modoReal(mesAtual), fechado = mesEncerrado(mesAtual);
+  $('#orcamentoEditavel').hidden = fechado;
+  $('#fechamentoMes').hidden = !fechado;
+  if ($('#tela-orcamento').classList.contains('ativa')) $('#fab').hidden = fechado;
+  if (fechado) {
+    $('#mesTitulo').innerHTML = `Fechamento de <em>${esc(maiuscula(MESES_NOME[m - 1]))}</em> de ${a}`;
+    renderFechamento(r);
+    return;
+  }
   // cartões do topo: mês atual/passado mostra o que já aconteceu; mês futuro mostra a previsão
   if (real) {
     $('#kEntRot').textContent = 'Recebido'; $('#kEnt').textContent = fmtCurto(r.recebido);
@@ -129,7 +174,7 @@ function renderOrcamento() {
 
   // entradas
   const linhasR = r.rendas.map(x => {
-    const marca = x.virtual ? `<span class="ico verde" style="width:38px;height:38px">${svgIcone('pix', 'currentColor', 23)}</span>` : marcaHTML({ ...x.def, iconePadrao: 'alvo' }, 38).replace('class="ico"', 'class="ico verde"');
+    const marca = x.virtual ? `<span class="ico verde ico-renda" style="width:38px;height:38px">${svgIcone('pix', 'currentColor', 23)}</span>` : marcaHTML({ ...x.def, iconePadrao: 'alvo' }, 38).replace('class="ico"', 'class="ico verde"');
     const sub = x.virtual ? `${x.itens.length} Pix recebido${x.itens.length === 1 ? '' : 's'}` : x.emBranco ? 'toque pra preencher se entrar' : x.tipo === 'avulsa' ? `somente ${mesAbrev}` : x.tipo === 'fixa' ? 'todo mês' : '';
     const pill = x.virtual ? '<span class="pill pago fixo" aria-hidden="true">Recebido</span>' : x.emBranco ? '<span class="pill-vazio"></span>'
       : `<button class="pill ${x.recebido ? 'pago' : 'areceber'}" type="button" data-receb="${esc(x.id)}" aria-pressed="${x.recebido}" aria-label="${esc(x.nome)}: ${x.recebido ? 'recebido' : 'a receber'}">${x.recebido ? 'Recebido' : 'A receber'}</button>`;
@@ -228,14 +273,19 @@ function abrirDetalhe(id) {
   let corpo = '';
   if (c.tipo === 'cartao' || c.tipo === 'soltos') {
     const cats = subcategorias(c.compras);
-    const tot = c.compras.reduce((s, l) => s + l.valor, 0) || 1;
+    const detalhado = c.compras.reduce((s, l) => s + l.valor, 0);
+    const tot = detalhado || 1;
+    if (c.tipo === 'cartao') {
+      const resto = c.valor-detalhado;
+      corpo += `<div class="fat-resumo"><div><span>Total da fatura</span><b>${esc(fmtBRL(c.valor))}</b></div><div><span>Compras detalhadas</span><b>${esc(fmtBRL(detalhado))}</b></div>${resto ? `<div class="fat-dif"><span>${resto > 0 ? 'Falta detalhar' : 'Acima do total informado'}</span><b>${esc(fmtBRL(Math.abs(resto)))}</b></div>` : ''}</div>`;
+    }
+    if (c.tipo === 'cartao') corpo += `<div class="botoes"><button class="btn prim" type="button" data-a="fatura">Ler print da fatura</button><button class="btn" type="button" data-a="compra">+ Compra manual</button></div>`;
     corpo += `<h2 style="margin:18px 0 10px;font-size:21px">Onde foi o gasto</h2>`;
-    corpo += cats.length ? cats.map(sc => `<details class="subcat"><summary><span class="ico" style="width:40px;height:40px">${svgIcone(ICONE_CATEGORIA[sc.categoria] || 'outros', 'currentColor', 24)}</span>
+    corpo += cats.length ? cats.map(sc => `<details class="subcat"><summary>${marcaHTML({nome:sc.categoria,iconePadrao:ICONE_CATEGORIA[sc.categoria] || 'outros'},40)}
       <span class="sc-nm">${esc(sc.categoria)}<small>${sc.lugares.map(l => esc(l.nome)).slice(0, 3).join(', ')}${sc.lugares.length > 3 ? '…' : ''}</small><span class="sc-bar"><i style="width:${(sc.total / tot * 100).toFixed(1)}%"></i></span></span>
       <span class="sc-v">${esc(fmtCurto(sc.total))}</span></summary>
-      <ul class="lugares">${sc.lugares.map(lg => `<li><button type="button" data-lanc="${esc(lg.itens[0].id)}"><span><b>${esc(lg.nome)}</b><small>${lg.itens.length} compra${lg.itens.length === 1 ? '' : 's'}${lg.itens.some(i => i.parcela) ? ' · ' + lg.itens.filter(i => i.parcela).map(i => i.parcela.n + '/' + i.parcela.total).join(', ') : ''}</small></span><span class="lv">${esc(fmtCurto(lg.total))}</span></button></li>`).join('')}</ul></details>`).join('')
+      <ul class="lugares">${sc.lugares.map(lg => `<li><details class="fat-loja"><summary><span>${acharSelo(lg.nome)?.logo ? marcaHTML({nome:lg.nome},24) : ''}${esc(lg.nome)}</span><small>${lg.itens.length} · ${esc(fmtCurto(lg.total))}</small></summary><ul class="lista">${lg.itens.map(itemHTML).join('')}</ul></details></li>`).join('')}</ul></details>`).join('')
       : `<p class="mini">Nenhuma compra lançada nesta fatura ainda.</p>`;
-    if (c.tipo === 'cartao') corpo += `<div class="botoes"><button class="btn prim" type="button" data-a="fatura">Ler print da fatura</button><button class="btn" type="button" data-a="compra">+ Compra</button></div>`;
   } else {
     const prox = [];
     for (let k = 1; k <= 4; k++) {
@@ -248,14 +298,14 @@ function abrirDetalhe(id) {
   if (c.pagamentos && c.pagamentos.length) corpo += `<h2 style="margin:18px 0 8px;font-size:21px">Pagamentos ligados</h2><ul class="lista">${c.pagamentos.map(itemHTML).join('')}</ul>`;
 
   const acoes = c.virtual ? '' : `<div class="botoes" style="margin-top:18px">
-      <button class="btn" type="button" data-a="valor">Mudar valor deste mês</button>
+      <button class="btn" type="button" data-a="valor">${c.tipo === 'cartao' ? 'Informar total da fatura' : 'Mudar valor deste mês'}</button>
       <button class="btn" type="button" data-a="editar">Editar conta</button>
       ${c.tipo !== 'avulsa' ? '<button class="btn perigo" type="button" data-a="parar">Parar a partir deste mês</button>' : ''}
       <button class="btn perigo" type="button" data-a="excluir">Excluir conta</button></div>`;
 
   d.innerHTML = `<div class="cab">${marca}<div style="flex:1"><h2>${esc(c.nome)}</h2><small class="mini" style="margin:0">${esc(sub)}</small></div><button class="icone x" type="button" data-fechar aria-label="Fechar">✕</button></div>
     <div class="det-valor">${esc(fmtCurto(c.valor))}${c.ajustado ? '<small>ajustado só neste mês</small>' : ''}</div>
-    <div class="tags">${c.virtual ? '' : c.pago ? '<span class="tag ok">Paga</span>' : '<span class="tag no">Falta pagar</span>'}${c.tipo === 'cartao' ? `<span class="tag">${c.compras.length} compras</span>` : ''}</div>
+    <div class="tags">${c.virtual ? '' : c.pago ? '<span class="tag ok">Paga</span>' : '<span class="tag no">Falta pagar</span>'}${c.tipo === 'cartao' ? `<span class="tag">${c.compras.length} compra${c.compras.length === 1 ? '' : 's'}</span>` : ''}</div>
     ${c.virtual ? '' : `<button class="btn ${c.pago ? '' : 'verde'} grande" type="button" data-a="pago">${c.pago ? 'Desmarcar pagamento' : 'Marcar como paga'}</button>`}
     ${corpo}${acoes}`;
   d.querySelectorAll('[data-lanc]').forEach(b => b.addEventListener('click', () => abrirFicha({ id: b.dataset.lanc })));
@@ -548,7 +598,7 @@ function abrirFicha(op) {
   form.data.value = campos.data || '';
   form.pessoa.value = campos.pessoa || '';
   const cats = CATS_FICHA();
-  form.categoria.innerHTML = '<option value="">Escolha…</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('');
+  $('#dlCategorias').innerHTML = cats.map(c => `<option value="${esc(c)}"></option>`).join('');
   form.categoria.value = campos.categoria || '';
   $('#catFonte').textContent = campos.categoriaFonte === 'historico' ? '(como você categorizou antes)' : campos.categoriaFonte ? '(sugestão)' : '';
   form.conta.value = campos.conta || '';
@@ -605,7 +655,7 @@ function lerFicha() {
   const tipo = (form.querySelector('input[name=tipo]:checked') || {}).value || '';
   return {
     tipo, valor: parseValorBR(form.valor.value), data: form.data.value || '',
-    pessoa: form.pessoa.value.trim(), categoria: form.categoria.value, conta: form.conta.value.trim(), descricao: form.descricao.value.trim()
+    pessoa: form.pessoa.value.trim(), categoria: form.categoria.value.trim().replace(/\s+/g, ' ').slice(0,50), conta: form.conta.value.trim(), descricao: form.descricao.value.trim()
   };
 }
 
@@ -631,6 +681,7 @@ form.addEventListener('submit', async e => {
   if (f.valor == null || f.valor <= 0) { erros.push('o valor (ex.: 45,90)'); marcar('valor', true); }
   if (!f.data) { erros.push('a data'); marcar('data', true); }
   if (erros.length) { $('#fichaErro').textContent = 'Falta preencher ' + erros.join(', ') + '.'; return; }
+  f.categoria = CATS_FICHA().find(c => norm(c) === norm(f.categoria)) || f.categoria || 'Outros';
   if (f.tipo === 'transferencia') f.categoria = 'Transferência';
   else if (f.categoria === 'Transferência') f.categoria = '';
   const dups = checarDuplicado();
@@ -736,12 +787,13 @@ function revisarFatura(cartao, mes, itens, info) {
   const linha = (it, i) => `<div class="fat-item ${it.incluir ? '' : 'off'}" data-i="${i}">
       <input class="ck" type="checkbox" ${it.incluir ? 'checked' : ''} aria-label="Incluir compra">
       <div><div class="f2"><input data-k="descricao" value="${esc(it.descricao)}" placeholder="Loja / descrição" aria-label="Descrição"><input data-k="valor" inputmode="decimal" value="${esc(centavosParaCampo(it.valor))}" aria-label="Valor"></div>
-      <div class="f3"><select data-k="categoria" aria-label="Subcategoria">${cats.map(c => `<option ${c === it.categoria ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><input data-k="parcela" value="${it.parcela ? it.parcela.n + '/' + it.parcela.total : ''}" placeholder="Parcela" aria-label="Parcela"></div></div>
+      <div class="f3"><input data-k="categoria" list="fatCategorias" maxlength="50" placeholder="Categoria" aria-label="Categoria da compra" value="${esc(it.categoria || 'Outros')}"><input data-k="parcela" value="${it.parcela ? it.parcela.n + '/' + it.parcela.total : ''}" placeholder="Parcela" aria-label="Parcela"></div></div>
       ${it.repetidoDoPrint ? '<div class="nota">Apareceu também no print anterior (desmarcado)</div>' : it.jaLancado ? '<div class="nota">Já estava lançada nesta fatura (desmarcado)</div>' : !it.descricao ? '<div class="nota">Conferir: não li o nome da loja</div>' : it.data ? `<div class="nota" style="color:var(--mute)">${esc(dataBR(it.data))}</div>` : ''}
     </div>`;
   d.innerHTML = `<div class="cab">${marcaHTML({ ...cartao, iconePadrao: 'cartao' }, 46)}<div style="flex:1"><h2>${esc(cartao.nome)}</h2><small class="mini">Fatura de ${esc(rotuloMes(mes))} · ${info.prints} print(s)</small></div><button class="icone x" type="button" data-fechar aria-label="Fechar">✕</button></div>
     ${info.falhas ? `<div class="aviso">${info.falhas} print(s) não puderam ser lidos.</div>` : ''}
     ${itens.length ? `<p class="mini">Confira as compras. Desmarque o que não for compra e corrija o que estiver errado. Parcelas como 2/10 já vão para os meses seguintes até a última.</p>` : `<div class="aviso">Não encontrei compras nesse print. Você pode adicionar à mão abaixo.</div>`}
+    <datalist id="fatCategorias">${cats.map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist>
     <div id="fatLista">${itens.map(linha).join('')}</div>
     <button class="btn" type="button" id="fatAdd">+ Adicionar linha</button>
     <div class="fat-soma"><p id="fatSoma"></p><p class="erro" id="fatErro2"></p><div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn prim" type="button" id="fatSalvar">Salvar compras</button></div></div>`;
@@ -752,7 +804,8 @@ function revisarFatura(cartao, mes, itens, info) {
       it.incluir = el.querySelector('.ck').checked; el.classList.toggle('off', !it.incluir);
       it.descricao = el.querySelector('[data-k=descricao]').value.trim();
       it._valorTxt = el.querySelector('[data-k=valor]').value; it.valor = parseValorBR(it._valorTxt);
-      it.categoria = el.querySelector('[data-k=categoria]').value;
+      const nomeCat = el.querySelector('[data-k=categoria]').value.trim().replace(/\s+/g, ' ').slice(0,50);
+      it.categoria = cats.find(c=>norm(c) === norm(nomeCat)) || nomeCat || 'Outros';
       const p = el.querySelector('[data-k=parcela]').value.trim().match(/^(\d{1,2})\s*(?:\/|de)\s*(\d{1,3})$/);
       it.parcela = p && +p[2] >= 2 && +p[1] >= 1 && +p[1] <= +p[2] ? { n: +p[1], total: +p[2] } : null;
       it._parcelaTxt = el.querySelector('[data-k=parcela]').value.trim();
@@ -796,7 +849,7 @@ function revisarFatura(cartao, mes, itens, info) {
 // ---------- LISTA DE CONTAS (várias de uma vez) ----------
 $('#btnImportar').addEventListener('click', () => { $('#dlgAdd').close(); abrirImportar(); });
 
-function abrirImportar(textoInicial, mesInicial = mesAtual, painelInicial = false) {
+function abrirImportar(textoInicial, mesInicial = mesAtual, fonteInicial = null) {
   const d = $('#dlgB');
   d.innerHTML = `<form id="fImp"><div class="cab"><h2>Importar contas do mês</h2><button class="icone x" type="button" data-fechar aria-label="Fechar">✕</button></div>
     <p class="mini">Cole sua lista, uma conta por linha. Confira o mês antes de salvar. Exemplo:</p>
@@ -812,20 +865,25 @@ Leo 303 a receber</pre>
     <textarea class="lista" name="t" placeholder="Cole ou escreva aqui…">${esc(textoInicial || '')}</textarea>
     <div class="botoes"><label class="btn" for="impTxt">Abrir arquivo de texto</label><input id="impTxt" type="file" accept=".txt,.csv,text/plain" hidden>
     <label class="btn" for="impImg">Ler de um print</label><input id="impImg" type="file" accept="image/*" hidden></div>
-    <p class="erro" id="impErro"></p>
+    <p class="mini" id="impFonte" role="status"></p><p class="erro" id="impErro"></p>
     <div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn prim" type="submit">Ler lista</button></div></form>`;
   if (!d.open) d.showModal();
-  const f = d.querySelector('#fImp'); if (textoInicial) f.dataset.mesManual = '1'; let painel = painelInicial; let ocupado = false;
-  d.querySelector('#impTxt').onchange = async e => { const a = e.target.files && e.target.files[0]; e.target.value = ''; if (a) { f.t.value = await a.text(); painel = false; const {mes}=extrairContas(f.t.value); if (mes) f.mes.value=mes; } };
+  const f = d.querySelector('#fImp'); if (textoInicial) f.dataset.mesManual = '1'; let fonte = fonteInicial; let ocupado = false;
+  const mostrarFonte = () => { d.querySelector('#impFonte').textContent = !fonte ? '' : fonte.separado
+    ? 'Separei as contas a pagar das entradas. Confira o texto e o mês.'
+    : 'Não consegui separar contas e entradas com segurança. Recorte só a área de contas na galeria e tente de novo, ou abra a revisão e marque apenas as contas corretas.'; };
+  mostrarFonte();
+  d.querySelector('#impTxt').onchange = async e => { const a = e.target.files && e.target.files[0]; e.target.value = ''; if (a) { f.t.value = await a.text(); fonte = null; d.querySelector('#impFonte').textContent = ''; const {mes}=extrairContas(f.t.value); if (mes) f.mes.value=mes; } };
   d.querySelector('#impImg').onchange = async e => {
     const a = e.target.files && e.target.files[0]; e.target.value = ''; if (!a) return;
     const dl = $('#dlgLendo'); $('#ocrTitulo').textContent = 'Lendo a lista…'; $('#ocrBarra').style.width = '5%'; dl.showModal();
     ocupado = true;
     try {
       const r = await lerComprovante(a, m => { $('#ocrStatus').textContent = STATUS_OCR[m.status] || 'Lendo'; if (m.status === 'recognizing text') $('#ocrBarra').style.width = (20 + m.progress * 80).toFixed(0) + '%'; }, { psm:'11' });
-      const organizado = textoContasDaImagem(r.tsv, r.texto);
-      painel = temPainelDeContas(r.texto) || organizado !== r.texto;
-      f.t.value = (painel ? organizado : r.texto).trim();
+      const imagem = analisarImagemContas(r.tsv, r.texto);
+      f.t.value = imagem.texto.trim();
+      fonte = { separado:imagem.separado, texto:f.t.value };
+      mostrarFonte();
       const { mes } = extrairContas(f.t.value);
       if (mes) f.mes.value = mes;
       f.dataset.mesManual = '';
@@ -839,23 +897,24 @@ Leo 303 a receber</pre>
     const extraido = extrairContas(f.t.value);
     const mes = f.dataset.mesManual ? f.mes.value : (extraido.mes || f.mes.value);
     if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(mes)) return d.querySelector('#impErro').textContent = 'Confira o mês.';
-    const usarPainel = painel || temPainelDeContas(f.t.value);
-    const itens = usarPainel ? extraido.itens.map(x => ({ kind:'conta', nome:x.nome, valor:x.valor, tipo:x.total ? 'parcelada' : 'avulsa', parcela:x.total ? {n:x.n,total:x.total} : null, incluir:true, status:false })) : lerLista(f.t.value, mes);
-    if (!itens.length) return d.querySelector('#impErro').textContent = 'Não achei contas. Tente um print mais nítido ou cole uma linha por conta, com nome e valor.';
-    revisarImportacao(itens, f.t.value, mes, usarPainel);
+    const usarPainel = fonte || temPainelDeContas(f.t.value);
+    const revisarTudo = !!fonte && (!fonte.separado || fonte.texto !== f.t.value);
+    const itens = usarPainel ? extraido.itens.map(x => ({ kind:'conta', nome:x.nome, valor:x.valor, tipo:x.total ? 'parcelada' : 'avulsa', parcela:x.total ? {n:x.n,total:x.total} : null, incluir:!revisarTudo, status:false })) : lerLista(f.t.value, mes);
+    if (!itens.length) return d.querySelector('#impErro').textContent = 'Não achei contas com valores claros. Tente recortar só as contas ou cole uma linha por conta, com nome e valor.';
+    revisarImportacao(itens, f.t.value, mes, fonte, revisarTudo, usarPainel ? extraido.revisar.length : 0);
   };
 }
 
 const TIPOS_IMP_C = { fixa: 'Todo mês', parcelada: 'Parcelada', avulsa: 'Só neste mês', cartao: 'Cartão' };
 const TIPOS_IMP_R = { fixa: 'Todo mês', variavel: 'Todo mês, valor muda', avulsa: 'Só neste mês' };
 
-function revisarImportacao(itens, textoOriginal, mes, painel) {
+function revisarImportacao(itens, textoOriginal, mes, fonte, revisarTudo, duvidas) {
   const d = $('#dlgB');
   const r0 = resumoMes(mes, estado());
   const existente = it => (it.kind === 'conta' ? r0.contas : r0.rendas).find(x => !x.virtual && norm(x.nome) === norm(it.nome));
   const regra = it => {
     const x = existente(it);
-    if (!x) return { bloqueada:false, nota:'' };
+    if (!x) return { bloqueada:false, nota:it.kind === 'conta' ? 'Nova conta neste mês.' : 'Nova entrada neste mês.' };
     if (it.kind !== 'conta') return { bloqueada:true, nota:'Entrada já cadastrada. Será mantida.' };
     const v = it.valor, atual = x.valor || 0;
     if (v == null) return { bloqueada:true, nota:'Confira o valor desta conta.' };
@@ -878,6 +937,8 @@ function revisarImportacao(itens, textoOriginal, mes, painel) {
   const desenhar = () => {
     d.innerHTML = `<div class="cab"><h2>Conferir lista</h2><button class="icone x" type="button" data-fechar aria-label="Fechar">✕</button></div>
       <p class="mini">${itens.length} linha(s) lidas pra ${esc(rotuloMes(mes))}. Confira o tipo de cada uma: <b>Todo mês</b> e <b>Parcelada</b> já vão pros meses seguintes.</p>
+      ${revisarTudo ? '<p class="aviso">Não consegui separar as entradas com segurança. Nada veio marcado. Compare com o print e marque só as contas a pagar.</p>' : ''}
+      ${duvidas ? '<p class="aviso">Algumas linhas com valores ambíguos ficaram de fora (' + duvidas + '). Toque em Voltar para corrigir o texto se precisar.</p>' : ''}
       <div id="impLista">${itens.map(linha).join('')}</div>
       <div class="fat-soma"><p id="impSoma"></p><p class="erro" id="impErro2"></p><div class="acoes"><button class="btn" type="button" id="impVoltar">Voltar</button><button class="btn prim" type="button" id="impSalvar">Salvar tudo</button></div></div>`;
     const sync = () => {
@@ -896,7 +957,7 @@ function revisarImportacao(itens, textoOriginal, mes, painel) {
         it._parcelaTxt = el.querySelector('[data-k=parcela]').value.trim();
         const r = regra(it), ck = el.querySelector('.ck');
         if (r.bloqueada) ck.checked = false;
-        else if (it.bloqueada) ck.checked = true;
+        else if (it.bloqueada && !revisarTudo) ck.checked = true;
         it.bloqueada = ck.disabled = r.bloqueada; it.incluir = ck.checked;
         el.classList.toggle('off', !it.incluir);
         el.querySelector('.nota').textContent = r.nota;
@@ -908,7 +969,7 @@ function revisarImportacao(itens, textoOriginal, mes, painel) {
     };
     d.querySelector('#impLista').addEventListener('change', () => sync(false));
     d.querySelector('#impLista').addEventListener('input', e => { if (e.target.tagName !== 'SELECT') sync(false); });
-    d.querySelector('#impVoltar').onclick = () => abrirImportar(textoOriginal, mes, painel);
+    d.querySelector('#impVoltar').onclick = () => abrirImportar(textoOriginal, mes, fonte);
     d.querySelector('#impSalvar').onclick = async () => {
       sync(false);
       const sel = itens.filter(i => i.incluir); const err = d.querySelector('#impErro2');
@@ -955,7 +1016,7 @@ $('#btnImagem').addEventListener('click', async () => {
   const r = resumoMes(mesAtual, estado());
   const dl = $('#dlgLendo'); $('#ocrTitulo').textContent = 'Montando a imagem…'; $('#ocrBarra').style.width = '60%'; $('#ocrStatus').textContent = 'Desenhando no aparelho'; dl.showModal();
   let blob;
-  try { blob = await gerarImagemMes(r, mesAtual, modoReal(mesAtual)); } catch (e) { console.error(e); }
+  try { blob = await gerarImagemMes(r, mesAtual, modoReal(mesAtual), mesEncerrado(mesAtual)); } catch (e) { console.error(e); }
   dl.close();
   if (!blob) return toast('Não consegui gerar a imagem');
   const nome = `orcamento-${mesAtual}.png`;

@@ -1,15 +1,15 @@
-// Selos das empresas (cor + sigla, sem copiar logotipos) e ícones genéricos.
+// Selos das empresas (cor + sigla, com imagens locais para marcas selecionadas) e ícones genéricos.
 import { norm } from './parser.js';
 
 export const SELOS = [
-  { re: /nubank|\bnu\b|nu pagamentos/, bg: '#8a2be2', fg: '#fff', txt: 'NU', nome: 'Nubank' },
-  { re: /mercado ?pago/, bg: '#0aa5e0', fg: '#fff', txt: 'MP', nome: 'Mercado Pago' },
+  { re: /nubank|\bnu\b|nu pagamentos/, bg: '#8a2be2', fg: '#fff', txt: 'NU', nome: 'Nubank', logo: 'icons/marcas/nubank.png', logoBg:'#820ad1' },
+  { re: /\bmercado[\s.-]*pago\b/, bg: '#0aa5e0', fg: '#fff', txt: 'MP', nome: 'Mercado Pago', logo: 'icons/marcas/mercado-pago.svg', logoBg:'#def7ff' },
   { re: /mercado ?livre/, bg: '#ffe14d', fg: '#2a2a2a', txt: 'ML', nome: 'Mercado Livre' },
   { re: /\bvivo\b/, bg: '#7b1fa2', fg: '#fff', txt: 'VI', nome: 'Vivo' },
   { re: /\bclaro\b/, bg: '#e2231a', fg: '#fff', txt: 'CL', nome: 'Claro' },
   { re: /\btim\b/, bg: '#1a4fa3', fg: '#fff', txt: 'TIM', nome: 'TIM' },
   { re: /\boi\b/, bg: '#f5a300', fg: '#1d1d1d', txt: 'OI', nome: 'Oi' },
-  { re: /santander/, bg: '#e60000', fg: '#fff', txt: 'SA', nome: 'Santander' },
+  { re: /santander/, bg: '#e60000', fg: '#fff', txt: 'SA', nome: 'Santander', logo: 'icons/marcas/santander.png', logoBg:'#fff' },
   { re: /itau/, bg: '#ef7d00', fg: '#13235b', txt: 'IT', nome: 'Itaú' },
   { re: /bradesco/, bg: '#cc0a3a', fg: '#fff', txt: 'BR', nome: 'Bradesco' },
   { re: /banco do brasil|\bbb\b/, bg: '#f9dd16', fg: '#1d3a8a', txt: 'BB', nome: 'Banco do Brasil' },
@@ -20,7 +20,7 @@ export const SELOS = [
   { re: /\bneon\b/, bg: '#00c4e8', fg: '#062a33', txt: 'NE', nome: 'Neon' },
   { re: /pagbank|pagseguro/, bg: '#16a34a', fg: '#fff', txt: 'PB', nome: 'PagBank' },
   { re: /will ?bank/, bg: '#ffd400', fg: '#1d1d1d', txt: 'WB', nome: 'Will Bank' },
-  { re: /ifood/, bg: '#e8202f', fg: '#fff', txt: 'IF', nome: 'iFood' },
+  { re: /\bi[\s.-]*food\b/, bg: '#e8202f', fg: '#fff', txt: 'IF', nome: 'iFood', logo: 'icons/marcas/ifood.png', logoBg:'#fff' },
   { re: /netflix/, bg: '#141414', fg: '#e50914', txt: 'NF', nome: 'Netflix' },
   { re: /spotify/, bg: '#1db954', fg: '#0b0b0b', txt: 'SP', nome: 'Spotify' },
   { re: /\benel\b/, bg: '#2c6bd6', fg: '#fff', txt: 'EN', nome: 'Enel' },
@@ -98,10 +98,12 @@ export const ICONE_CATEGORIA = {
 export function marcaHTML(def, tam = 40) {
   const forcarIcone = def.icone && def.icone !== 'auto';
   const selo = !forcarIcone ? acharSelo(def.marca || def.nome) : null;
+  if (selo?.logo) return `<span class="selo selo-logo" style="width:${tam}px;height:${tam}px;background:${selo.logoBg}" aria-hidden="true"><img src="${selo.logo}" alt="" width="${tam}" height="${tam}"></span>`;
   if (selo) {
     const fs = selo.txt.length > 2 ? tam * 0.34 : tam * 0.42;
     return `<span class="selo" style="width:${tam}px;height:${tam}px;background:${selo.bg};color:${selo.fg};font-size:${fs.toFixed(0)}px" aria-hidden="true">${selo.txt}</span>`;
   }
   const ic = forcarIcone ? def.icone : (iconePorNome(def.nome) || def.iconePadrao || 'recibo');
-  return `<span class="ico" style="width:${tam}px;height:${tam}px" aria-hidden="true">${svgIcone(ic, 'currentColor', Math.round(tam * 0.62))}</span>`;
+  const renda = ['carteira','alvo'].includes(ic) ? ' ico-renda' : '';
+  return `<span class="ico${renda}" style="width:${tam}px;height:${tam}px" aria-hidden="true">${svgIcone(ic, 'currentColor', Math.round(tam * 0.62))}</span>`;
 }

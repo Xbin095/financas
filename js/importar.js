@@ -1,8 +1,9 @@
 // Lê uma lista de contas e entradas (texto colado, arquivo .txt ou texto de um print)
 // e devolve linhas pra você conferir antes de salvar.
 import { norm, parseValorBR } from './parser.js';
+import { normalizarValorOCR } from './importar-contas.js';
 
-const CAB_ENTRADAS = /^(entradas?( previstas?)?|rendas?|recebimentos?|ganhos?|receitas?)\s*:?$/;
+const CAB_ENTRADAS = /^(entradas?( previstas?| do mes)?|rendas?|recebimentos?|ganhos?|receitas?)\s*:?$/;
 const CAB_CONTAS = /^(contas?( a pagar| e compromissos)?|compromissos|saidas?|despesas?|gastos?)\s*:?$/;
 const IGNORAR = /^(total|soma|saldo|sobra|falta pagar|recebido|pago|or[cç]amento|apos pagar|sem |com |entradas previstas|sobra prevista)\b/;
 const FIXA = /\b(todo mes|todos os meses|mensal|fixa|fixo|por mes|\/mes|ao mes)\b/;
@@ -13,7 +14,7 @@ const RENDA_PALAVRA = /\b(salario|holerite|pagamento do trabalho|renda|freela|bi
 function tiraAcentoLower(s) { return norm(s); }
 
 // valores: "R$ 1.234,56", "1.234", "60", "60,00"
-const RE_NUM = /(?:R\s?\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(?![\d\/])/g;
+const RE_NUM = /(?<![\d.,/])(?:R\s*\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(?![\d.,/])/gi;
 
 function acharValor(linha) {
   const cands = [];
@@ -24,9 +25,9 @@ function acharValor(linha) {
     if (antes === '/' || /^\s*(\/|x\b|parcelas?|vezes|de \d)/.test(depois)) continue; // é parcela, não valor
     const v = parseValorBR(m[1]);
     if (v == null) continue;
-    cands.push({ v, txt: m[0], ini: m.index, rs: /R/.test(m[0]) });
+    cands.push({ v, txt: m[0], ini: m.index, rs: /R/i.test(m[0]) });
   }
-  if (!cands.length) return null;
+  if (!cands.length || (/R\s*\$/i.test(linha) && !cands.some(c=>c.rs))) return null;
   return cands.find(c => c.rs) || cands[cands.length - 1];
 }
 
@@ -34,7 +35,8 @@ export function lerLista(texto, mesAtual) {
   const linhas = String(texto || '').split(/\r?\n/).map(l => l.replace(/[✓✔✅❌•·▪►]/g, m => /[✓✔✅]/.test(m) ? ' ✓ ' : ' ').trim()).filter(Boolean);
   let modo = 'conta';
   const itens = [];
-  for (const bruta of linhas) {
+  for (const original of linhas) {
+    const bruta = normalizarValorOCR(original);
     const n = tiraAcentoLower(bruta.replace(/[:*_#>-]+$/, '').replace(/^[\s*#>-]+/, ''));
     if (CAB_ENTRADAS.test(n)) { modo = 'renda'; continue; }
     if (CAB_CONTAS.test(n)) { modo = 'conta'; continue; }

@@ -1,6 +1,7 @@
 // Gera uma imagem (PNG) do orçamento do mês, no estilo escuro com neon roxo.
 // Tudo é desenhado no próprio aparelho; nada é enviado.
 import { fmtBRL } from './parser.js';
+import { consolidarCartoes } from './fechamento.js';
 import { acharSelo, iconePorNome, svgIcone } from './marcas.js';
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -66,6 +67,14 @@ async function marca(ctx, def, x, y, tam, corIcone) {
   const forcar = def.icone && def.icone !== 'auto';
   const selo = !forcar ? acharSelo(def.marca || def.nome) : null;
   if (selo) {
+    if (selo.logo) {
+      const img = await new Promise(ok=>{const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=selo.logo;});
+      if (img) {
+        ctx.save(); rr(ctx,x,y,tam,tam,tam*.24); ctx.clip(); ctx.fillStyle=selo.logoBg; ctx.fillRect(x,y,tam,tam);
+        const pad = selo.logo.endsWith('.svg') ? tam*.14 : 0;
+        ctx.drawImage(img,x+pad,y+pad,tam-2*pad,tam-2*pad); ctx.restore(); return;
+      }
+    }
     rr(ctx, x, y, tam, tam, tam * 0.24); ctx.fillStyle = selo.bg; ctx.fill();
     ctx.fillStyle = selo.fg; ctx.font = F(800, selo.txt.length > 2 ? tam * 0.34 : tam * 0.44); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(selo.txt, x + tam / 2, y + tam / 2 + 1); ctx.textAlign = 'left'; return;
@@ -76,7 +85,7 @@ async function marca(ctx, def, x, y, tam, corIcone) {
 }
 
 // r = resumoMes(...). real = true para mostrar Recebido/Pago/Saldo atual.
-export async function gerarImagemMes(r, mes, real, saldoRotulo) {
+export async function gerarImagemMes(r, mes, real, fechado = false) {
   try { await Promise.all([document.fonts.load(F(800, 40)), document.fonts.load(F(600, 30)), document.fonts.load(F(500, 26))]); } catch { }
   const W = 1080, M = 40;
   const contas = r.contas, rendas = r.rendas;
@@ -86,7 +95,9 @@ export async function gerarImagemMes(r, mes, real, saldoRotulo) {
   const hRendas = 82 + (Math.max(1, rendas.length) + (temSaldo ? 1 : 0)) * linhaH + 20;
   const aposLinhas = r.aReceber.length ? 2 : 1;
   const hApos = 82 + aposLinhas * 84 + 20;
-  const H = 140 + 200 + 34 + hContas + 30 + 120 + 30 + hRendas + 30 + hApos + 70;
+  const ranking = fechado ? consolidarCartoes(contas).lojas.slice(0,8) : [];
+  const hRanking = fechado ? 115 + Math.max(1,ranking.length)*64 : 0;
+  const H = 140 + 200 + 34 + hContas + 30 + 120 + 30 + hRendas + 30 + hApos + 70 + hRanking;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d');
 
@@ -97,7 +108,7 @@ export async function gerarImagemMes(r, mes, real, saldoRotulo) {
 
   // título
   const [a, m] = mes.split('-').map(Number);
-  const partes = [['Orçamento de ', COR.ink], [MESES[m - 1], COR.acento], [' de ' + a, COR.ink]];
+  const partes = [[fechado ? 'Fechamento de ' : 'Orçamento de ', COR.ink], [MESES[m - 1], COR.acento], [' de ' + a, COR.ink]];
   let tam = 70; ctx.font = F(800, tam, true);
   const larg = () => partes.reduce((s, p) => s + ctx.measureText(p[0]).width, 0);
   while (larg() > W - 2 * M - 90 && tam > 40) { tam -= 2; ctx.font = F(800, tam, true); }
@@ -109,7 +120,7 @@ export async function gerarImagemMes(r, mes, real, saldoRotulo) {
 
   // cartões do topo
   const kpis = real
-    ? [['Recebido', r.recebido, COR.ent, 'moedas'], ['Pago', r.pago, COR.fal, 'recibo'], [saldoRotulo || 'Saldo atual', r.saldoAtual, r.saldoAtual < 0 ? COR.fal : COR.ent, 'grafico']]
+    ? [['Recebido', r.recebido, COR.ent, 'moedas'], ['Pago', r.pago, COR.fal, 'recibo'], ['Saldo atual', r.saldoAtual, r.saldoAtual < 0 ? COR.fal : COR.ent, 'grafico']]
     : [['Entradas previstas', r.entradas, COR.ent, 'moedas'], ['Falta pagar', r.faltaPagar, COR.fal, 'recibo'], [r.sobra < 0 ? 'Falta prevista' : 'Sobra prevista', Math.abs(r.sobra), r.sobra < 0 ? COR.fal : COR.ent, 'grafico']];
   const kw = (W - 2 * M - 2 * 20) / 3, ky = 150, kh = 190;
   for (let i = 0; i < 3; i++) {
@@ -163,7 +174,7 @@ export async function gerarImagemMes(r, mes, real, saldoRotulo) {
     if (i) { ctx.strokeStyle = COR.linha; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(M + 20, ly + i * linhaH); ctx.lineTo(W - M - 20, ly + i * linhaH); ctx.stroke(); }
     const pillW = 190, pillX = W - M - 24 - pillW;
     let nome, valor, pill = null, def;
-    if (it.t === 's') { nome = saldoRotulo ? 'Sobra do mês anterior' : 'Sobra do mês anterior'; valor = r.saldoInicial; def = { nome: '', icone: 'grafico' }; }
+    if (it.t === 's') { nome = 'Sobra do mês anterior'; valor = r.saldoInicial; def = { nome: '', icone: 'grafico' }; }
     else { const x = it.x; nome = x.nome; valor = x.valor; def = x.virtual ? { nome: 'Pix', icone: 'pix' } : { ...x.def, iconePadrao: 'alvo' }; if (!x.emBranco) pill = x.recebido ? ['Recebido', 'ok'] : ['A receber', 'amar']; }
     await marca(ctx, def, M + 26, cy - 26, 52, COR.ent);
     if (pill) pilula(ctx, pillX, cy - 25, pillW, 50, pill[0], pill[1]);
@@ -186,6 +197,21 @@ export async function gerarImagemMes(r, mes, real, saldoRotulo) {
     ctx.fillStyle = COR.ink; ctx.font = F(700, 42); const rw = ctx.measureText(rot).width; const maxR = W - 2 * M - 300;
     ctx.fillText(cortar(ctx, rot, maxR), M + 100, cy);
     ctx.font = F(800, 46); ctx.fillStyle = v < 0 ? COR.fal : COR.ink; ctx.fillText(curto(v), M + 100 + Math.min(rw, maxR) + 18, cy);
+  }
+
+  if (fechado) {
+    y += hApos + 28;
+    painel(ctx,M,y,W-2*M,hRanking-22,'Mais gastos nos cartões · por loja');
+    if (!ranking.length) {
+      ctx.fillStyle=COR.mute; ctx.font=F(600,29); ctx.fillText('Nenhuma compra detalhada nas faturas.',M+28,y+116);
+    }
+    for (const [i,g] of ranking.entries()) {
+      const cy=y+108+i*64;
+      await marca(ctx,{nome:g.nome,iconePadrao:'sacola'},M+26,cy-21,42,COR.neon2);
+      ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillStyle=COR.ink; ctx.font=F(700,34);
+      ctx.fillText(cortar(ctx,g.nome,W-2*M-305),M+86,cy);
+      ctx.textAlign='right';ctx.fillText(curto(g.total),W-M-26,cy);ctx.textAlign='left';
+    }
   }
 
   // rodapé

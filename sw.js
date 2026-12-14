@@ -1,8 +1,8 @@
 // Guarda os arquivos do app pra funcionar offline. Não guarda nenhum dado seu.
-const CACHE = 'financas-print-v2.0.0';
+const CACHE = 'financas-print-v3.1.0';
 const ARQUIVOS = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
-  'js/app.js', 'js/db.js', 'js/ocr.js', 'js/parser.js', 'js/perguntas.js', 'js/orcamento.js', 'js/fatura.js', 'js/marcas.js',
+  'js/app.js', 'js/db.js', 'js/ocr.js', 'js/parser.js', 'js/perguntas.js', 'js/orcamento.js', 'js/fatura.js', 'js/marcas.js', 'js/importar.js', 'js/importar-contas.js', 'js/imagem.js',
   'fonts/bsc-500.woff2', 'fonts/bsc-600.woff2', 'fonts/bsc-700.woff2', 'fonts/bsc-800.woff2',
   'vendor/tesseract.min.js', 'vendor/worker.min.js',
   'vendor/core/tesseract-core-simd-lstm.wasm.js', 'vendor/core/tesseract-core-lstm.wasm.js',

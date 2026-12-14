@@ -39,6 +39,18 @@ const req = r => new Promise((ok, erro) => { r.onsuccess = () => ok(r.result); r
 export const banco = {
   async todos() { return tx('lancamentos', 'readonly', s => req(s.getAll())); },
   async salvar(l) { return tx('lancamentos', 'readwrite', s => { s.put(l); }); },
+  async importarOrcamento(cs, rs, valores) {
+    const db = await abrir();
+    return new Promise((ok, erro) => {
+      const t = db.transaction(['contas', 'rendas', 'ajustes'], 'readwrite');
+      t.oncomplete = () => ok();
+      t.onerror = t.onabort = () => erro(t.error);
+      const c = t.objectStore('contas'), a = t.objectStore('ajustes');
+      cs.forEach(x => c.add(x));
+      const r = t.objectStore('rendas'); rs.forEach(x => r.add(x));
+      valores.forEach(([k, v]) => a.put(v, k));
+    });
+  },
   async salvarVarios(ls) { return tx('lancamentos', 'readwrite', s => { ls.forEach(l => s.put(l)); }); },
   async excluir(id) { return tx('lancamentos', 'readwrite', s => { s.delete(id); }); },
   async limpar() { return tx('lancamentos', 'readwrite', s => { s.clear(); }); },

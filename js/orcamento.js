@@ -61,8 +61,9 @@ export function linhasContas(m, st) {
     }
     if (aj.valor != null) valor = aj.valor;
     const pagamentos = st.lancamentos.filter(l => l.pagamentoDe === def.id && mesDaData(l.data) === m);
-    const pago = aj.pago != null ? !!aj.pago : pagamentos.length > 0;
-    out.push({ key: chave(m, 'c', def.id), id: def.id, def, tipo: def.tipo, nome: def.nome, valor: valor || 0, parcela, pago, pagamentos, compras, ajustado: aj.valor != null });
+    const parcial = Number.isSafeInteger(aj.valorPagoParcial) ? Math.min(valor || 0, Math.max(0, aj.valorPagoParcial)) : null;
+    const pago = parcial != null ? parcial >= (valor || 0) : (aj.pago != null ? !!aj.pago : pagamentos.length > 0);
+    out.push({ key: chave(m, 'c', def.id), id: def.id, def, tipo: def.tipo, nome: def.nome, valor: valor || 0, parcela, pago, valorPagoParcial: parcial, pagamentos, compras, ajustado: aj.valor != null });
   }
   // gastos soltos (Pix, débito, dinheiro) que não são de cartão nem pagamento de conta
   const soltos = st.lancamentos.filter(l => l.tipo === 'saida' && !l.pagamentoDe && mesDoLancamento(l) === m && !cartoes.some(c => lancamentoDaConta(l, c)));
@@ -89,13 +90,41 @@ export function linhasRendas(m, st) {
   return out;
 }
 
-export function resumoMes(m, st) {
+function primeiroMes(st) {
+  const ms = [...st.contas.map(c => c.inicio), ...st.rendas.map(r => r.inicio), ...st.lancamentos.map(mesDoLancamento), ...Object.keys(st.ajustes).map(k => k.slice(0, 7))].filter(Boolean).sort();
+  return ms[0] || null;
+}
+function saldoManual(m, st) { const a = st.ajustes[`${m}|s|saldo`]; return a && a.valor != null ? a.valor : null; }
+function base(m, st) {
   const contas = linhasContas(m, st), rendas = linhasRendas(m, st);
-  const entradas = rendas.reduce((s, r) => s + (r.valor || 0), 0);
+  return { contas, rendas, entradas: rendas.reduce((s, r) => s + (r.valor || 0), 0), totalContas: contas.reduce((s, c) => s + c.valor, 0) };
+}
+// Sobra que vem do mês anterior. Começa do primeiro mês com dados e vai somando
+// (entradas - contas) de cada mês. Um valor digitado à mão num mês vale a partir dele.
+export function saldoInicial(m, st) {
+  const man = saldoManual(m, st); if (man != null) return { valor: man, manual: true };
+  const p = primeiroMes(st); if (!p || m <= p) return { valor: 0, manual: false };
+  let s = 0, mm = p, passos = 0;
+  while (mm < m && passos < 240) {
+    const mmMan = saldoManual(mm, st); if (mmMan != null) s = mmMan;
+    const b = base(mm, st); s += b.entradas - b.totalContas;
+    mm = addMes(mm, 1); passos++;
+  }
+  return { valor: s, manual: false };
+}
+
+export function resumoMes(m, st) {
+  const { contas, rendas, entradas, totalContas } = base(m, st);
+  const si = saldoInicial(m, st);
   const recebido = rendas.filter(r => r.recebido).reduce((s, r) => s + (r.valor || 0), 0);
-  const totalContas = contas.reduce((s, c) => s + c.valor, 0);
-  const faltaPagar = contas.filter(c => !c.pago).reduce((s, c) => s + c.valor, 0);
-  return { mes: m, contas, rendas, entradas, recebido, totalContas, faltaPagar, pago: totalContas - faltaPagar, sobra: entradas - totalContas };
+  const aReceber = rendas.filter(r => !r.recebido && r.valor > 0);
+  const faltaPagar = contas.filter(c => !c.pago).reduce((s, c) => s + c.valor - (c.valorPagoParcial || 0), 0);
+  const pago = totalContas - faltaPagar;
+  const saldoAtual = si.valor + recebido - pago;
+  const aposSem = saldoAtual - faltaPagar;
+  const aposCom = aposSem + aReceber.reduce((s, r) => s + r.valor, 0);
+  return { mes: m, contas, rendas, entradas, recebido, aReceber, totalContas, faltaPagar, pago, saldoInicial: si.valor, saldoManual: si.manual,
+    sobra: si.valor + entradas - totalContas, saldoAtual, aposSem, aposCom };
 }
 
 // Subcategorias de uma conta: categoria -> lugares -> compras

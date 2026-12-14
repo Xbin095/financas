@@ -1,17 +1,34 @@
-# Finanças por Print, versão 2.0
+# Finanças por Print, versão 3.1
+
+## Novidade da versão 3.1
+- Em **+ Adicionar → Importar contas do mês**, escolha um print ou cole sua lista. Confira o mês, os nomes, os valores e as parcelas antes de salvar.
+- Um print de orçamento com painéis separados importa apenas as contas a pagar; não lança as entradas nem os totais. Na lista de texto original, a seção Entradas continua funcionando.
+- Se uma conta com o mesmo nome já está no mês, valor igual ou menor mantém o cadastro. Valor maior acrescenta apenas a diferença naquele mês. Se a conta já estava paga, só a diferença fica em aberto.
+- Faça backup antes de publicar, mantenha a mesma URL e não limpe os dados do navegador.
+
+## Novidades da versão 3
+- **Lista de contas:** em **+ Adicionar → Lista de contas** você lança várias contas de uma vez. Dá pra colar um texto, abrir um arquivo .txt ou ler de um print. Uma conta por linha, por exemplo: `Vivo 60 todo mês`, `Moto 222 3/5`, `Santander 290 2 parcelas`, `FIFA 180 somente dez`. Depois da linha `Entradas`, vêm as rendas (`Salário 2.800 recebido`, `Leo 303 a receber`). Antes de salvar, o app mostra tudo pra você conferir.
+- **Botões Pendente/Pago** nas contas e **A receber/Recebido** nas entradas. É só tocar pra trocar. Todo mês novo começa com tudo pendente.
+- **Cartões do topo:** no mês atual e nos meses que já passaram, mostram **Recebido, Pago e Saldo atual**. Nos meses futuros, mostram a previsão.
+- **Faixa vermelha "Falta pagar"** e o quadro **"Após pagar o restante"**, que mostra quanto sobra sem e com quem ainda não te pagou.
+- **Sobra do mês anterior:** o que sobra num mês passa sozinho pro mês seguinte. Dá pra ajustar tocando na linha "Sobra do mês anterior".
+- **Ícone de imagem (no alto da tela):** gera uma imagem organizada do mês pra salvar na galeria ou compartilhar.
+- **Ícone de nuvem (no alto da tela):** backup e restauração.
+
+
 
 Orçamento do mês no seu celular: salário e outras rendas, contas fixas, contas parceladas e cartões de crédito. O app lê prints de Pix e da fatura do cartão.
 
 Tudo fica no aparelho. Não tem login nem assinatura, e nenhum dado vai pra servidor.
 
-## Como atualizar o app que você já publicou no GitHub
+## Como atualizar o app que você já publicou no GitHub (igual nas outras versões)
 1. Extraia este zip no PC (botão direito → **Extrair tudo**).
 2. Abra seu repositório **financas** no GitHub e clique em **Add file → Upload files**.
 3. Entre na pasta extraída, aperte **Ctrl+A** e arraste tudo pra página. Os arquivos com o mesmo nome são substituídos.
 4. Clique em **Commit changes** e espere 1 ou 2 minutos.
-5. No celular, abra o app, feche e abra de novo. Na segunda vez ele já abre na versão 2.0. Os lançamentos da versão 1 continuam lá.
+5. No celular, abra o app, feche e abra de novo. Na segunda vez ele já abre na versão nova. Seus dados continuam lá.
 
-## O que tem de novo
+## O que veio na versão 2
 - **Tela de orçamento do mês**:
   - No topo, três cartões: Entradas previstas, Falta pagar e Sobra prevista.
   - **Contas a pagar**: cada conta tem um selo com a cor e a sigla da empresa, e o total vem embaixo.

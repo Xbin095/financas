@@ -37,12 +37,12 @@ async function preparar(arquivo) {
   return { canvas: c, escuro: media < 110 };
 }
 
-export async function lerComprovante(arquivo, progresso) {
+export async function lerComprovante(arquivo, progresso, opcoes = null) {
   aoProgresso = progresso || (() => {});
   aoProgresso({ status: 'preparando imagem', progress: 0 });
   const [{ canvas }, worker] = await Promise.all([preparar(arquivo), criarWorker()]);
-  const r = await worker.recognize(canvas);
-  return { texto: r.data.text || '', confianca: r.data.confidence };
+  const r = opcoes ? await worker.recognize(canvas, { tessedit_pageseg_mode: opcoes.psm }, { text: true, tsv: true }) : await worker.recognize(canvas);
+  return { texto: r.data.text || '', confianca: r.data.confidence, ...(opcoes ? { tsv: r.data.tsv || '' } : {}) };
 }
 
 export async function hashArquivo(arquivo) {

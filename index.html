@@ -14,9 +14,17 @@
 <body>
 <header class="topo">
   <div class="marcaApp"><span class="logoApp" aria-hidden="true">R$</span><span id="tituloTela">Orçamento</span></div>
+  <div class="topo-ic">
+  <button class="icone discreto" id="btnImagem" aria-label="Salvar imagem do mês" title="Salvar imagem do mês" type="button">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8.5 8.5"/></svg>
+  </button>
+  <button class="icone discreto" id="btnBackupRapido" aria-label="Backup" title="Backup" type="button">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5"/><path d="M12 11v8M9 16l3 3 3-3"/></svg>
+  </button>
   <button class="icone" id="btnAjustes" aria-label="Ajustes" type="button">
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg>
   </button>
+  </div>
 </header>
 
 <main>
@@ -29,8 +37,8 @@
       <button class="icone seta" id="mesProx" type="button" aria-label="Próximo mês">›</button>
     </div>
     <div class="kpis">
-      <div class="kpi ent"><span class="kico" id="kicoEnt"></span><span class="kl">Entradas previstas</span><b id="kEnt">R$ 0</b></div>
-      <div class="kpi fal"><span class="kico" id="kicoFal"></span><span class="kl">Falta pagar</span><b id="kFal">R$ 0</b></div>
+      <div class="kpi ent"><span class="kico" id="kicoEnt"></span><span class="kl" id="kEntRot">Entradas previstas</span><b id="kEnt">R$ 0</b></div>
+      <div class="kpi fal"><span class="kico" id="kicoFal"></span><span class="kl" id="kFalRot">Falta pagar</span><b id="kFal">R$ 0</b></div>
       <div class="kpi sob"><span class="kico" id="kicoSob"></span><span class="kl" id="kSobRot">Sobra prevista</span><b id="kSob">R$ 0</b></div>
     </div>
 
@@ -39,6 +47,7 @@
       <ul class="linhas" id="listaContas"></ul>
       <div class="ptotal"><span>Total das contas</span><b id="totContas">R$ 0</b></div>
     </div>
+    <div class="faixa" id="faixaFalta"></div>
 
     <div class="painel">
       <div class="phead"><h2>Entradas do mês</h2><button class="mais" type="button" id="btnNovaRenda">+ Renda</button></div>
@@ -46,17 +55,9 @@
       <div class="ptotal"><span>Total de entradas</span><b id="totRendas">R$ 0</b></div>
     </div>
 
-    <div class="painel resumo" id="painelResumo">
-      <div class="phead"><h2>Resumo do mês</h2></div>
-      <div class="conta-eq">
-        <div><span>Entradas</span><b class="t-ent" id="rEnt"></b></div>
-        <div class="op">−</div>
-        <div><span>Contas</span><b class="t-fal" id="rCon"></b></div>
-        <div class="op">=</div>
-        <div><span id="rSobRot">Sobra</span><b id="rSob"></b></div>
-      </div>
-      <div class="barraRes" aria-hidden="true"><i id="barPago"></i><i id="barFalta"></i></div>
-      <p class="legenda"><span class="dot pago"></span>Pago <b id="rPago"></b> <span class="dot falta"></span>Falta pagar <b id="rFalta"></b></p>
+    <div class="painel apos" id="painelApos">
+      <div class="phead"><h2><span class="raio" aria-hidden="true">⚡</span> Após pagar o restante</h2></div>
+      <ul class="linhas" id="listaApos"></ul>
       <p class="veredito" id="veredito"></p>
     </div>
   </section>
@@ -138,6 +139,7 @@
     <button class="opc" id="btnManual" type="button"><b>Gasto ou entrada</b><small>lançar na mão</small></button>
     <button class="opc" id="btnAddConta" type="button"><b>Conta a pagar</b><small>fixa, parcelada ou cartão</small></button>
     <button class="opc" id="btnAddRenda" type="button"><b>Renda</b><small>salário ou extra</small></button>
+    <button class="opc largo" id="btnImportar" type="button"><b>Importar contas do mês</b><small>várias de uma vez, por texto ou print</small></button>
   </div>
   <button class="btn txt" type="button" data-fechar>Cancelar</button>
 </dialog>
